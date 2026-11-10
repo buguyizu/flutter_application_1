@@ -3,6 +3,23 @@ part of '../clock_page.dart';
 // Extension methods share the page State because the hover state stays in ClockPage.
 // ignore_for_file: invalid_use_of_protected_member
 extension _ClockPageSmallDials on _ClockPageState {
+  void _clearSmallDialHoverState() {
+    _hoveredYearIndex = null;
+    _hoveredBranchIndex = null;
+    _hoveredYunIndex = null;
+    _hoveredShiIndex = null;
+    _hoveredHexagramIndex = null;
+    _isFirstDialHovered = false;
+    _isSecondDialHovered = false;
+    _isThirdDialHovered = false;
+    _isYearDialCenterHovered = false;
+    _isBranchDialCenterHovered = false;
+    _isYunDialCenterHovered = false;
+    _isShiDialCenterHovered = false;
+    _hoveredClockRing = null;
+    _clockTooltipPosition = null;
+  }
+
   Widget _buildYearDial(DateTime time) {
     final startYear = ClockCalculations.yearCycleStart(time.year);
     final yearLabels = List<String>.generate(
@@ -11,24 +28,31 @@ extension _ClockPageSmallDials on _ClockPageState {
     );
     return MouseRegion(
       key: const ValueKey('fourth_small_dial'),
-      onExit: (_) => setState(() => _hoveredYearIndex = null),
+      onEnter: (_) => setState(_clearSmallDialHoverState),
+      onExit: (_) => setState(_clearSmallDialHoverState),
       onHover: (event) {
         final index = dialIndexAt(event.localPosition, 30);
-        if (index != _hoveredYearIndex) {
-          setState(() => _hoveredYearIndex = index);
+        final centerHovered = dialCenterHoveredAt(event.localPosition);
+        if (index != _hoveredYearIndex ||
+            centerHovered != _isYearDialCenterHovered) {
+          setState(() {
+            _clearSmallDialHoverState();
+            _hoveredYearIndex = index;
+            _isYearDialCenterHovered = centerHovered;
+          });
         }
       },
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapUp: (details) {
           final index = dialIndexAt(details.localPosition, 30);
-          if (index == null) {
-            return;
-          }
-          final selectedYear = startYear + index;
           setState(() {
-            _selectedYear = selectedYear;
-            _now = _dateWithYear(_now, selectedYear);
+            _clearSmallDialHoverState();
+            if (index != null) {
+              final selectedYear = startYear + index;
+              _selectedYear = selectedYear;
+              _now = _dateWithYear(_now, selectedYear);
+            }
           });
         },
         child: SizedBox(
@@ -51,6 +75,7 @@ extension _ClockPageSmallDials on _ClockPageState {
                     titleFontSize: 19,
                     currentLabelOffsetY: 12,
                     hoveredIndex: _hoveredYearIndex,
+                    centerHovered: _isYearDialCenterHovered,
                     hoverLabel: _hoveredYearIndex == null
                         ? null
                         : _yearLabel(startYear + _hoveredYearIndex!),
@@ -96,32 +121,41 @@ extension _ClockPageSmallDials on _ClockPageState {
       height: _smallDialHeightVal,
       child: MouseRegion(
         key: const ValueKey('first_small_dial'),
-        onEnter: (_) => setState(() => _isFirstDialHovered = true),
-        onExit: (_) => setState(() {
-          _isFirstDialHovered = false;
-          _hoveredBranchIndex = null;
+        onEnter: (_) => setState(() {
+          _clearSmallDialHoverState();
+          _isFirstDialHovered = true;
         }),
+        onExit: (_) => setState(_clearSmallDialHoverState),
         onHover: (event) {
           final index = dialIndexAt(event.localPosition, 12);
-          if (index != _hoveredBranchIndex) {
-            setState(() => _hoveredBranchIndex = index);
+          final centerHovered = dialCenterHoveredAt(event.localPosition);
+          if (index != _hoveredBranchIndex ||
+              centerHovered != _isBranchDialCenterHovered) {
+            setState(() {
+              _clearSmallDialHoverState();
+              _isFirstDialHovered = true;
+              _hoveredBranchIndex = index;
+              _isBranchDialCenterHovered = centerHovered;
+            });
           }
         },
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapUp: (details) {
             final selectedHuiIndex = dialIndexAt(details.localPosition, 12);
-            if (selectedHuiIndex == null) {
-              return;
-            }
-            final selectedHuiNumber =
-                ClockCalculations.huiNumber(time) + selectedHuiIndex - huiIndex;
-            final selectedHuiYear = ClockCalculations.huiStartYear(
-              selectedHuiNumber,
-            );
             setState(() {
-              _selectedYear = selectedHuiYear;
-              _now = _dateWithYear(_now, selectedHuiYear);
+              _clearSmallDialHoverState();
+              if (selectedHuiIndex != null) {
+                final selectedHuiNumber =
+                    ClockCalculations.huiNumber(time) +
+                    selectedHuiIndex -
+                    huiIndex;
+                final selectedHuiYear = ClockCalculations.huiStartYear(
+                  selectedHuiNumber,
+                );
+                _selectedYear = selectedHuiYear;
+                _now = _dateWithYear(_now, selectedHuiYear);
+              }
             });
           },
           child: Stack(
@@ -137,6 +171,7 @@ extension _ClockPageSmallDials on _ClockPageState {
                     subtitle: huiLabel,
                     language: _language,
                     hoveredIndex: _hoveredBranchIndex,
+                    centerHovered: _isBranchDialCenterHovered,
                     hoverLabel: _hoveredBranchIndex == null
                         ? null
                         : _huiLabelForNumber(
@@ -190,31 +225,38 @@ extension _ClockPageSmallDials on _ClockPageState {
       height: _smallDialHeightVal,
       child: MouseRegion(
         key: const ValueKey('second_small_dial'),
-        onEnter: (_) => setState(() => _isSecondDialHovered = true),
-        onExit: (_) => setState(() {
-          _isSecondDialHovered = false;
-          _hoveredYunIndex = null;
+        onEnter: (_) => setState(() {
+          _clearSmallDialHoverState();
+          _isSecondDialHovered = true;
         }),
+        onExit: (_) => setState(_clearSmallDialHoverState),
         onHover: (event) {
           final index = dialIndexAt(event.localPosition, 30);
-          if (index != _hoveredYunIndex) {
-            setState(() => _hoveredYunIndex = index);
+          final centerHovered = dialCenterHoveredAt(event.localPosition);
+          if (index != _hoveredYunIndex ||
+              centerHovered != _isYunDialCenterHovered) {
+            setState(() {
+              _clearSmallDialHoverState();
+              _isSecondDialHovered = true;
+              _hoveredYunIndex = index;
+              _isYunDialCenterHovered = centerHovered;
+            });
           }
         },
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapUp: (details) {
             final selectedIndex = dialIndexAt(details.localPosition, 30);
-            if (selectedIndex == null) {
-              return;
-            }
-            final selectedYunNumber = firstYunNumber + selectedIndex;
-            final selectedYunYear = ClockCalculations.yunStartYear(
-              selectedYunNumber,
-            );
             setState(() {
-              _selectedYear = selectedYunYear;
-              _now = _dateWithYear(_now, selectedYunYear);
+              _clearSmallDialHoverState();
+              if (selectedIndex != null) {
+                final selectedYunNumber = firstYunNumber + selectedIndex;
+                final selectedYunYear = ClockCalculations.yunStartYear(
+                  selectedYunNumber,
+                );
+                _selectedYear = selectedYunYear;
+                _now = _dateWithYear(_now, selectedYunYear);
+              }
             });
           },
           child: Stack(
@@ -234,6 +276,7 @@ extension _ClockPageSmallDials on _ClockPageState {
                     labelIndices: List<int>.generate(30, (index) => index),
                     startAtBottom: true,
                     hoveredIndex: _hoveredYunIndex,
+                    centerHovered: _isYunDialCenterHovered,
                     hoverLabel: hoverLabel,
                     currentLabel: yunLabel,
                   ),
@@ -277,28 +320,39 @@ extension _ClockPageSmallDials on _ClockPageState {
       height: _smallDialHeightVal,
       child: MouseRegion(
         key: const ValueKey('third_small_dial'),
-        onExit: (_) => setState(() => _hoveredShiIndex = null),
+        onEnter: (_) => setState(() {
+          _clearSmallDialHoverState();
+          _isThirdDialHovered = true;
+        }),
+        onExit: (_) => setState(_clearSmallDialHoverState),
         onHover: (event) {
           final index = dialIndexAt(event.localPosition, 12);
-          if (index != _hoveredShiIndex) {
-            setState(() => _hoveredShiIndex = index);
+          final centerHovered = dialCenterHoveredAt(event.localPosition);
+          if (index != _hoveredShiIndex ||
+              centerHovered != _isShiDialCenterHovered) {
+            setState(() {
+              _clearSmallDialHoverState();
+              _isThirdDialHovered = true;
+              _hoveredShiIndex = index;
+              _isShiDialCenterHovered = centerHovered;
+            });
           }
         },
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapUp: (details) {
             final selectedShiIndex = dialIndexAt(details.localPosition, 12);
-            if (selectedShiIndex == null) {
-              return;
-            }
-            final selectedShiYear = ClockCalculations.yearCycleStart(
-              year +
-                  (selectedShiIndex - currentIndex) *
-                      ClockCalculations.yearsPerShi,
-            );
             setState(() {
-              _selectedYear = selectedShiYear;
-              _now = _dateWithYear(_now, selectedShiYear);
+              _clearSmallDialHoverState();
+              if (selectedShiIndex != null) {
+                final selectedShiYear = ClockCalculations.yearCycleStart(
+                  year +
+                      (selectedShiIndex - currentIndex) *
+                          ClockCalculations.yearsPerShi,
+                );
+                _selectedYear = selectedShiYear;
+                _now = _dateWithYear(_now, selectedShiYear);
+              }
             });
           },
           child: Stack(
@@ -315,6 +369,7 @@ extension _ClockPageSmallDials on _ClockPageState {
                     title: _yunLabel(year),
                     subtitle: _shiLabel(year),
                     hoveredIndex: _hoveredShiIndex,
+                    centerHovered: _isShiDialCenterHovered,
                     hoverLabel: _hoveredShiIndex == null
                         ? null
                         : _shiLabel(

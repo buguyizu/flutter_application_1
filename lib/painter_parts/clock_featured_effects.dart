@@ -71,6 +71,9 @@ extension ClockPainterFeaturedEffects on ClockPainter {
     canvas.translate(center.dx, center.dy);
     canvas.rotate(-branchNumbersRotation);
     canvas.translate(-center.dx, -center.dy);
+    final characterAngleStep = language == DisplayLanguage.english
+        ? rotatingGeneralFontSize * 0.6 / generalRadius
+        : pi / 36;
     for (int i = 0; i < 12; i++) {
       final cellCenterAngle = _degToRad(i * 30 + 180 + 30);
       final generalName = _generalLabel(i);
@@ -81,7 +84,8 @@ extension ClockPainterFeaturedEffects on ClockPainter {
       ) {
         final characterAngle =
             cellCenterAngle +
-            (characterIndex - (generalName.length - 1) / 2) * pi / 36;
+            (characterIndex - (generalName.length - 1) / 2) *
+                characterAngleStep;
         final position = _pointOnCircle(center, generalRadius, characterAngle);
         textPainter.text = TextSpan(
           text: generalName[characterIndex],
@@ -101,6 +105,9 @@ extension ClockPainterFeaturedEffects on ClockPainter {
         canvas.save();
         canvas.translate(position.dx, position.dy);
         canvas.rotate(characterAngle);
+        if (language == DisplayLanguage.english) {
+          canvas.scale(0.82, 1);
+        }
         textPainter.paint(
           canvas,
           Offset(-textPainter.width / 2, -textPainter.height / 2),

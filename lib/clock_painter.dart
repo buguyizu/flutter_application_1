@@ -136,6 +136,34 @@ class ClockPainter extends CustomPainter {
     return fadeIn * fadeOut;
   }
 
+  void paintProtectionEffects(Canvas canvas, Size size) {
+    if (!isBranchNumbersRotating) {
+      return;
+    }
+
+    final center = Offset(size.width / 2, size.height / 2);
+    final maxRadius = min(size.width, size.height) / 2 - 10;
+    final hourRadius = maxRadius * hourBaseFactor;
+    final hasBranchRing = _isVisible(ClockDialRing.branches);
+    final hasGeneralRing = _isVisible(ClockDialRing.branchNumbers);
+
+    if (hasBranchRing && hasGeneralRing) {
+      _drawRotatingPageRays(canvas, center, size, maxRadius);
+      _drawBranchAndGeneralCelebration(canvas, center, maxRadius);
+      _drawBranchAndGeneralSpotlight(canvas, center, maxRadius);
+    }
+    if (hasBranchRing) {
+      _drawFeaturedEarthBranches(
+        canvas,
+        center,
+        hourRadius * ClockRadiusFactors.branches,
+      );
+    }
+    if (hasGeneralRing) {
+      _drawFeaturedYakshaGenerals(canvas, center, hourRadius);
+    }
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     var center = Offset(size.width / 2, size.height / 2);

@@ -85,6 +85,15 @@ void main() {
     expect(HexagramDialPlaceholderPainter.hasYearLabelsForYear(2074), isFalse);
   });
 
+  test('only maps points inside the dial ring to segments', () {
+    expect(dialIndexAt(const Offset(88, 122), 12), isNull);
+    expect(dialIndexAt(const Offset(88, 122), 30), isNull);
+    expect(dialCenterHoveredAt(const Offset(88, 122)), isTrue);
+    expect(dialCenterHoveredAt(const Offset(88, 182)), isFalse);
+    expect(dialIndexAt(const Offset(88, 182), 12), isNotNull);
+    expect(dialIndexAt(const Offset(88, 210), 12), isNull);
+  });
+
   testWidgets('shows the app title without a version number', (tester) async {
     await pumpClockApp(tester);
 
@@ -229,6 +238,11 @@ void main() {
     expect(mobileHexagramPainter.fontScale, 0.72);
     expect(mobileHexagramPainter.currentYear, DateTime.now().year);
     expect(mobileHexagramPainter.showSovereignHuiLabels, isFalse);
+    final hexagramCaption = tester.widget<Text>(
+      find.byKey(const ValueKey('main_dial_caption')),
+    );
+    expect(hexagramCaption.maxLines, 1);
+    expect(hexagramCaption.data, isNot(contains('\n')));
     expect(find.textContaining('Yun 192 - 大过 Hexagram'), findsOneWidget);
     expect(
       find.textContaining('2026 Bingwu Year - 姤 Hexagram'),
@@ -320,26 +334,16 @@ void main() {
         .single;
     expect(unhoveredPainter.hoveredIndex, isNull);
 
-    final mobileDayTab = find.text('Day dial');
-    await tester.ensureVisible(mobileDayTab);
-    await tester.tap(mobileDayTab);
-    await tester.pumpAndSettle();
-    expect(find.text('64 Hexagrams'), findsNothing);
-    expect(
-      tester
-          .widgetList<CustomPaint>(find.byType(CustomPaint))
-          .whereType<HexagramDialPlaceholderPainter>(),
-      isEmpty,
-    );
-
     final firstSmallDial = find.byKey(const ValueKey('first_small_dial'));
     await tester.ensureVisible(firstSmallDial);
-    final smallDialCenter = tester.getCenter(firstSmallDial);
+    final firstSmallDialTopLeft = tester.getTopLeft(firstSmallDial);
+    final smallDialSectorPosition =
+        firstSmallDialTopLeft + const Offset(88, 182);
     final hoverGesture = await tester.createGesture(
       kind: PointerDeviceKind.mouse,
     );
-    await hoverGesture.addPointer(location: smallDialCenter);
-    await hoverGesture.moveTo(smallDialCenter);
+    await hoverGesture.addPointer(location: smallDialSectorPosition);
+    await hoverGesture.moveTo(smallDialSectorPosition);
     await tester.pumpAndSettle();
     final hoveredHexagramPainter = tester
         .widgetList<CustomPaint>(find.byType(CustomPaint))
@@ -347,8 +351,51 @@ void main() {
         .whereType<HexagramDialPlaceholderPainter>()
         .single;
     expect(hoveredHexagramPainter.showSovereignHuiLabels, isTrue);
+    await hoverGesture.moveTo(firstSmallDialTopLeft + const Offset(88, 122));
+    await tester.pumpAndSettle();
+    final hoveredBranchPainter = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((customPaint) => customPaint.painter)
+        .whereType<BranchPlaceholderPainter>()
+        .single;
+    expect(hoveredBranchPainter.hoveredIndex, isNull);
+    expect(hoveredBranchPainter.centerHovered, isTrue);
+    final otherDialPainters = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((customPaint) => customPaint.painter)
+        .where(
+          (painter) =>
+              (painter is ThirtySegmentDialPainter && painter.centerHovered) ||
+              (painter is TwelveSegmentDialPainter && painter.centerHovered),
+        );
+    expect(otherDialPainters, isEmpty);
+    final centerHoverHexagramPainter = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((customPaint) => customPaint.painter)
+        .whereType<HexagramDialPlaceholderPainter>()
+        .single;
+    expect(centerHoverHexagramPainter.showSovereignHuiLabels, isFalse);
+    await hoverGesture.moveTo(Offset.zero);
+    await tester.pumpAndSettle();
+    final movedOutBranchPainter = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((customPaint) => customPaint.painter)
+        .whereType<BranchPlaceholderPainter>()
+        .single;
+    expect(movedOutBranchPainter.centerHovered, isFalse);
+    expect(
+      tester
+          .widgetList<CustomPaint>(find.byType(HexagramDialPlaceholderPainter)),
+      isEmpty,
+    );
     await hoverGesture.removePointer();
     await tester.pumpAndSettle();
+    final exitedBranchPainter = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((customPaint) => customPaint.painter)
+        .whereType<BranchPlaceholderPainter>()
+        .single;
+    expect(exitedBranchPainter.centerHovered, isFalse);
     expect(find.text('64 Hexagrams'), findsNothing);
     expect(
       tester
@@ -514,8 +561,140 @@ void main() {
     expect(find.text('Chronicle Indigo Light'), findsNothing);
   });
 
+  testWidgets('day dial tab overrides the small-dial hover preview', (
+    tester,
+  ) async {
+    await pumpClockApp(tester, viewportSize: const Size(1920, 1080));
+
+    final dayTab = find.text('Day dial');
+    final firstSmallDial = find.byKey(const ValueKey('first_small_dial'));
+    await tester.ensureVisible(firstSmallDial);
+    final hoverPosition = tester.getCenter(firstSmallDial);
+    final hover = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await hover.addPointer(location: hoverPosition);
+    await hover.moveTo(hoverPosition);
+    await tester.pumpAndSettle();
+    final captionFinder = find.byKey(const ValueKey('main_dial_caption'));
+    expect(tester.widget<Text>(captionFinder).data, contains('Jia Yuan Day'));
+    await tester.tap(dayTab);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(captionFinder).data,
+      isNot(contains('Jia Yuan Day')),
+    );
+
+    await hover.moveTo(const Offset(0, 0));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(captionFinder).data,
+      isNot(contains('Jia Yuan Day')),
+    );
+    await hover.moveTo(hoverPosition);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(captionFinder).data,
+      isNot(contains('Jia Yuan Day')),
+    );
+
+    await hover.removePointer();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('manually selected dial mode persists after small-dial exit', (
+    tester,
+  ) async {
+    await pumpClockApp(tester, viewportSize: const Size(390, 844));
+
+    final captionFinder = find.byKey(const ValueKey('main_dial_caption'));
+    final firstSmallDial = find.byKey(const ValueKey('first_small_dial'));
+    await tester.ensureVisible(firstSmallDial);
+    final smallDialCenter = tester.getCenter(firstSmallDial);
+    final hover = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await hover.addPointer(location: smallDialCenter);
+    await hover.moveTo(smallDialCenter);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(captionFinder).data, contains('Jia Yuan Day'));
+
+    final hexagramTab = find.text('Hexagram dial');
+    await tester.ensureVisible(hexagramTab);
+    await tester.tap(hexagramTab);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(captionFinder).data, contains('Jia Yuan Day'));
+
+    await tester.ensureVisible(firstSmallDial);
+    await hover.moveTo(tester.getCenter(firstSmallDial));
+    await tester.pumpAndSettle();
+    await hover.moveTo(const Offset(0, 0));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(captionFinder).data, contains('Jia Yuan Day'));
+
+    await hover.removePointer();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('hexagram dial uses the day-dial protection effects', (
+    tester,
+  ) async {
+    await pumpClockApp(tester);
+
+    final hexagramTab = find.text('Hexagram dial');
+    await tester.ensureVisible(hexagramTab);
+    await tester.tap(hexagramTab);
+    await tester.pumpAndSettle();
+
+    final protectionButton = find.byKey(
+      const ValueKey('start_protection_button'),
+    );
+    await tester.ensureVisible(protectionButton);
+    await tester.tap(protectionButton);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final hexagramPainter = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((customPaint) => customPaint.painter)
+        .whereType<HexagramDialPlaceholderPainter>()
+        .single;
+    expect(hexagramPainter.protectionPainter?.isBranchNumbersRotating, isTrue);
+    expect(
+      hexagramPainter.protectionPainter?.branchNumbersRotation,
+      greaterThan(0),
+    );
+    expect(
+      hexagramPainter.protectionPainter?.visibleRings,
+      containsAll([ClockDialRing.branches, ClockDialRing.branchNumbers]),
+    );
+  });
+
   testWidgets('shows only desktop themes on wide layouts', (tester) async {
     await pumpClockApp(tester, viewportSize: const Size(1000, 900));
+
+    final scrollbars = tester.widgetList<Scrollbar>(find.byType(Scrollbar));
+    final infoPanelScrollbar = scrollbars.singleWhere(
+      (scrollbar) => scrollbar.thumbVisibility != true,
+    );
+    expect(
+      scrollbars.every(
+        (scrollbar) => scrollbar.controller?.hasClients ?? false,
+      ),
+      isTrue,
+    );
+
+    final infoPanelScrollbarFinder = find.byWidget(infoPanelScrollbar);
+    await tester.ensureVisible(infoPanelScrollbarFinder);
+    final infoPanelScrollbarRect = tester.getRect(infoPanelScrollbarFinder);
+    final scrollbarHoverPosition = Offset(
+      infoPanelScrollbarRect.right - 1,
+      infoPanelScrollbarRect.top + 24,
+    );
+    final scrollbarHover = await tester.createGesture(
+      kind: PointerDeviceKind.mouse,
+    );
+    await scrollbarHover.addPointer(location: scrollbarHoverPosition);
+    await scrollbarHover.moveTo(scrollbarHoverPosition);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+    await scrollbarHover.removePointer();
 
     final clockPainter = tester
         .widgetList<CustomPaint>(find.byType(CustomPaint))

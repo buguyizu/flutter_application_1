@@ -2,12 +2,14 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'clock_painter.dart';
 import 'models/clock_models.dart';
 
 class HexagramDialPlaceholderPainter extends CustomPainter {
   HexagramDialPlaceholderPainter({
     required this.colorScheme,
     this.rotation = 0,
+    this.protectionPainter,
     this.selectedName,
     this.hoveredIndex,
     this.fontScale = 1,
@@ -21,6 +23,7 @@ class HexagramDialPlaceholderPainter extends CustomPainter {
 
   final ColorScheme colorScheme;
   final double rotation;
+  final ClockPainter? protectionPainter;
   final String? selectedName;
   final int? hoveredIndex;
   final double fontScale;
@@ -685,12 +688,14 @@ class HexagramDialPlaceholderPainter extends CustomPainter {
     }
 
     canvas.restore();
+    protectionPainter?.paintProtectionEffects(canvas, size);
   }
 
   @override
   bool shouldRepaint(covariant HexagramDialPlaceholderPainter oldDelegate) =>
       oldDelegate.colorScheme != colorScheme ||
       oldDelegate.rotation != rotation ||
+      oldDelegate.protectionPainter != protectionPainter ||
       oldDelegate.selectedName != selectedName ||
       oldDelegate.hoveredIndex != hoveredIndex ||
       oldDelegate.fontScale != fontScale ||
@@ -726,6 +731,7 @@ class BranchPlaceholderPainter extends CustomPainter {
     this.subtitle,
     this.language = DisplayLanguage.chinese,
     this.hoveredIndex,
+    this.centerHovered = false,
     this.hoverLabel,
   });
 
@@ -734,6 +740,7 @@ class BranchPlaceholderPainter extends CustomPainter {
   final String? subtitle;
   final DisplayLanguage language;
   final int? hoveredIndex;
+  final bool centerHovered;
   final String? hoverLabel;
   static const List<String> branches = <String>[
     '子',
@@ -793,7 +800,8 @@ class BranchPlaceholderPainter extends CustomPainter {
       center,
       ringRect,
       ringWidth,
-      hoveredIndex != null && hoveredIndex! >= 0 && hoveredIndex! < 12,
+      centerHovered ||
+          hoveredIndex != null && hoveredIndex! >= 0 && hoveredIndex! < 12,
     );
     canvas.drawArc(
       ringRect,
@@ -929,6 +937,7 @@ class BranchPlaceholderPainter extends CustomPainter {
         oldDelegate.subtitle != subtitle ||
         oldDelegate.language != language ||
         oldDelegate.hoveredIndex != hoveredIndex ||
+        oldDelegate.centerHovered != centerHovered ||
         oldDelegate.hoverLabel != hoverLabel;
   }
 }
@@ -945,6 +954,7 @@ class ThirtySegmentDialPainter extends CustomPainter {
     this.titleFontSize = 19,
     this.currentLabelOffsetY = 12,
     this.hoveredIndex,
+    this.centerHovered = false,
     this.hoverLabel,
     this.currentLabel,
   });
@@ -959,6 +969,7 @@ class ThirtySegmentDialPainter extends CustomPainter {
   final double titleFontSize;
   final double currentLabelOffsetY;
   final int? hoveredIndex;
+  final bool centerHovered;
   final String? hoverLabel;
   final String? currentLabel;
 
@@ -987,7 +998,8 @@ class ThirtySegmentDialPainter extends CustomPainter {
       center,
       ringRect,
       ringWidth,
-      hoveredIndex != null && hoveredIndex! >= 0 && hoveredIndex! < 30,
+      centerHovered ||
+          hoveredIndex != null && hoveredIndex! >= 0 && hoveredIndex! < 30,
     );
     if (hoveredIndex != null && hoveredIndex! >= 0 && hoveredIndex! < 30) {
       canvas.drawArc(
@@ -1140,6 +1152,7 @@ class ThirtySegmentDialPainter extends CustomPainter {
         oldDelegate.titleFontSize != titleFontSize ||
         oldDelegate.currentLabelOffsetY != currentLabelOffsetY ||
         oldDelegate.hoveredIndex != hoveredIndex ||
+        oldDelegate.centerHovered != centerHovered ||
         oldDelegate.hoverLabel != hoverLabel ||
         oldDelegate.currentLabel != currentLabel;
   }
@@ -1153,6 +1166,7 @@ class TwelveSegmentDialPainter extends CustomPainter {
     this.title = '星乙192运',
     this.subtitle = '辰戌2303世',
     this.hoveredIndex,
+    this.centerHovered = false,
     this.hoverLabel,
   });
 
@@ -1162,6 +1176,7 @@ class TwelveSegmentDialPainter extends CustomPainter {
   final String title;
   final String subtitle;
   final int? hoveredIndex;
+  final bool centerHovered;
   final String? hoverLabel;
   static const branches = <String>[
     '子',
@@ -1216,7 +1231,8 @@ class TwelveSegmentDialPainter extends CustomPainter {
       center,
       ringRect,
       ringWidth,
-      hoveredIndex != null && hoveredIndex! >= 0 && hoveredIndex! < 12,
+      centerHovered ||
+          hoveredIndex != null && hoveredIndex! >= 0 && hoveredIndex! < 12,
     );
     canvas.drawArc(
       ringRect,
@@ -1366,6 +1382,7 @@ class TwelveSegmentDialPainter extends CustomPainter {
         oldDelegate.title != title ||
         oldDelegate.subtitle != subtitle ||
         oldDelegate.hoveredIndex != hoveredIndex ||
+        oldDelegate.centerHovered != centerHovered ||
         oldDelegate.hoverLabel != hoverLabel;
   }
 }

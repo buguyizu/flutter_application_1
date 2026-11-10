@@ -79,6 +79,10 @@ extension ClockPainterTicks on ClockPainter {
       textAlign: TextAlign.center,
       textDirection: TextDirection.ltr,
     );
+    final generalFontSize = language == DisplayLanguage.english ? 14.0 : 11.0;
+    final characterAngleStep = language == DisplayLanguage.english
+        ? generalFontSize * 0.6 / generalRadius
+        : pi / 36;
     final normalTextOpacity = 1 - _rotationPulse() * 0.72;
     for (int i = 0; i < 12; i++) {
       final cellCenterAngle = _degToRad(i * 30 + 180 + 30);
@@ -90,13 +94,14 @@ extension ClockPainterTicks on ClockPainter {
       ) {
         final characterAngle =
             cellCenterAngle +
-            (characterIndex - (generalName.length - 1) / 2) * pi / 36;
+            (characterIndex - (generalName.length - 1) / 2) *
+                characterAngleStep;
         final position = _pointOnCircle(center, generalRadius, characterAngle);
         textPainter.text = TextSpan(
           text: generalName[characterIndex],
           style: TextStyle(
             color: const Color(0xFF5D6D7E).withValues(alpha: normalTextOpacity),
-            fontSize: 11,
+            fontSize: generalFontSize,
             fontWeight: FontWeight.normal,
           ),
         );
@@ -104,6 +109,9 @@ extension ClockPainterTicks on ClockPainter {
         canvas.save();
         canvas.translate(position.dx, position.dy);
         canvas.rotate(characterAngle);
+        if (language == DisplayLanguage.english) {
+          canvas.scale(0.82, 1);
+        }
         textPainter.paint(
           canvas,
           Offset(-textPainter.width / 2, -textPainter.height / 2),

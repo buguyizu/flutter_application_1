@@ -29,10 +29,10 @@ flutter devices
 这个方式在当前机器上已验证可启动。
 
 ```bash
-flutter run -d web-server --web-hostname 127.0.0.1 --web-port 8080 --no-web-resources-cdn
+flutter run -d web-server --web-hostname 127.0.0.1 --web-port 8090 --no-web-resources-cdn
 ```
 
-启动后访问：`http://127.0.0.1:8080`
+启动后访问：`http://127.0.0.1:8090`
 
 #### 直接跑浏览器
 

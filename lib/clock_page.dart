@@ -52,6 +52,11 @@ class _ClockPageState extends State<ClockPage>
   int? _hoveredHexagramIndex;
   bool _isFirstDialHovered = false;
   bool _isSecondDialHovered = false;
+  bool _isThirdDialHovered = false;
+  bool _isYearDialCenterHovered = false;
+  bool _isBranchDialCenterHovered = false;
+  bool _isYunDialCenterHovered = false;
+  bool _isShiDialCenterHovered = false;
   ClockDialRing? _hoveredClockRing;
   Offset? _clockTooltipPosition;
   double _clockScale = 1.3;
@@ -61,8 +66,10 @@ class _ClockPageState extends State<ClockPage>
   bool _protectionExpanded = false;
   bool _rightInfoColumnCollapsed = false;
   MainDialMode _mainDialMode = MainDialMode.timeFlow;
+  bool _isMainDialModeManuallySelected = false;
   MainDialMode get _activeMainDialMode =>
-      _isFirstDialHovered || _isSecondDialHovered
+      !_isMainDialModeManuallySelected &&
+          (_isFirstDialHovered || _isSecondDialHovered)
       ? MainDialMode.hexagrams
       : _mainDialMode;
   double _hexagramRotation = 0;
@@ -73,6 +80,7 @@ class _ClockPageState extends State<ClockPage>
   String? _lastAppliedRingThemeId;
   late final AnimationController _branchNumberRotationController;
   late final ScrollController _horizontalScrollController;
+  late final ScrollController _infoPanelScrollController;
 
   double get _smallDialWidthVal => widget.theme.ui.smallDialWidth;
   double get _smallDialHeightVal => widget.theme.ui.smallDialHeight;
@@ -127,6 +135,7 @@ class _ClockPageState extends State<ClockPage>
     _language = widget.language;
     _now = _chinaNow();
     _horizontalScrollController = ScrollController();
+    _infoPanelScrollController = ScrollController();
     _branchNumberRotationController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 10),
@@ -170,6 +179,7 @@ class _ClockPageState extends State<ClockPage>
   void dispose() {
     _timer?.cancel();
     _horizontalScrollController.dispose();
+    _infoPanelScrollController.dispose();
     _branchNumberRotationController.dispose();
     super.dispose();
   }
@@ -270,185 +280,288 @@ class _ClockPageState extends State<ClockPage>
                         width: 1.2,
                       ),
                     ),
-                    child: Scrollbar(
-                      notificationPredicate: (notification) =>
-                          !singleColumn && notification.depth == 0,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          SingleChildScrollView(
-                            physics: singleColumn
-                                ? const NeverScrollableScrollPhysics()
-                                : null,
-                            child: Flex(
-                              direction: threeColumnLayout
-                                  ? Axis.horizontal
-                                  : Axis.vertical,
-                              crossAxisAlignment: singleColumn
-                                  ? CrossAxisAlignment.center
-                                  : CrossAxisAlignment.start,
-                              verticalDirection:
-                                  singleColumn &&
-                                      responsive.mobileReverseSections
-                                  ? VerticalDirection.up
-                                  : VerticalDirection.down,
-                              children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    AnimatedContainer(
-                                      key: const ValueKey(
-                                        'left_panel_container',
-                                      ),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        SingleChildScrollView(
+                          physics: singleColumn
+                              ? const NeverScrollableScrollPhysics()
+                              : null,
+                          child: Flex(
+                            direction: threeColumnLayout
+                                ? Axis.horizontal
+                                : Axis.vertical,
+                            crossAxisAlignment: singleColumn
+                                ? CrossAxisAlignment.center
+                                : CrossAxisAlignment.start,
+                            verticalDirection:
+                                singleColumn && responsive.mobileReverseSections
+                                ? VerticalDirection.up
+                                : VerticalDirection.down,
+                            children: [
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  AnimatedContainer(
+                                    key: const ValueKey('left_panel_container'),
+                                    duration: const Duration(milliseconds: 220),
+                                    curve: Curves.easeInOut,
+                                    width: singleColumn
+                                        ? rightPanelWidth
+                                        : responsive.desktopPanelWidth,
+                                    alignment: singleColumn
+                                        ? Alignment.center
+                                        : Alignment.centerLeft,
+                                    child: AnimatedOpacity(
                                       duration: const Duration(
-                                        milliseconds: 220,
+                                        milliseconds: 180,
                                       ),
+                                      opacity: _leftDialColumnCollapsed ? 0 : 1,
                                       curve: Curves.easeInOut,
-                                      width: singleColumn
-                                          ? rightPanelWidth
-                                          : responsive.desktopPanelWidth,
-                                      alignment: singleColumn
-                                          ? Alignment.center
-                                          : Alignment.centerLeft,
-                                      child: AnimatedOpacity(
-                                        duration: const Duration(
-                                          milliseconds: 180,
-                                        ),
-                                        opacity: _leftDialColumnCollapsed
-                                            ? 0
-                                            : 1,
-                                        curve: Curves.easeInOut,
-                                        child: IgnorePointer(
-                                          ignoring: _leftDialColumnCollapsed,
-                                          child: SizedBox(
-                                            width: responsive.desktopPanelWidth,
-                                            child: SmallDialColumn(
-                                              children: [
-                                                _buildPlaceholderBranchDial(
+                                      child: IgnorePointer(
+                                        ignoring: _leftDialColumnCollapsed,
+                                        child: SizedBox(
+                                          width: responsive.desktopPanelWidth,
+                                          child: SmallDialColumn(
+                                            children: [
+                                              _buildPlaceholderBranchDial(_now),
+                                              const SizedBox(height: 24),
+                                              _buildThirtySegmentDial(_now),
+                                              const SizedBox(height: 24),
+                                              _buildTwelveSegmentDial(
+                                                ClockCalculations.shiIndex(
                                                   _now,
                                                 ),
-                                                const SizedBox(height: 24),
-                                                _buildThirtySegmentDial(_now),
-                                                const SizedBox(height: 24),
-                                                _buildTwelveSegmentDial(
-                                                  ClockCalculations.shiIndex(
-                                                    _now,
-                                                  ),
-                                                  _now.year,
-                                                ),
-                                                const SizedBox(height: 24),
-                                                _buildYearDial(_now),
-                                              ],
-                                            ),
+                                                _now.year,
+                                              ),
+                                              const SizedBox(height: 24),
+                                              _buildYearDial(_now),
+                                            ],
                                           ),
                                         ),
                                       ),
                                     ),
-                                  ],
-                                ),
-                                Padding(
-                                  padding: EdgeInsets.zero,
-                                  child: SizedBox(
-                                    width:
-                                        clockContainerSize +
-                                        (singleColumn
-                                            ? 0
-                                            : responsive
-                                                  .desktopMainDialBaseSize),
-                                    height:
-                                        singleColumn &&
-                                            responsive.mobileMainDialAutoHeight
-                                        ? null
-                                        : clockContainerSize +
-                                              clockVerticalOffset +
-                                              80,
-                                    child: Padding(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: singleColumn
-                                            ? 0
-                                            : widget
-                                                  .theme
-                                                  .ui
-                                                  .clockHorizontalPadding,
-                                      ),
-                                      child: SizedBox(
-                                        width: clockContainerSize,
-                                        child: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.center,
-                                          children: [
-                                            if (singleColumn &&
-                                                modeSwitchPlacement ==
-                                                    'aboveMainDial')
-                                              Padding(
-                                                padding: const EdgeInsets.only(
-                                                  bottom: 8,
-                                                ),
-                                                child: _buildMainDialTabs(
-                                                  context,
-                                                  width: clockContainerSize,
-                                                ),
+                                  ),
+                                ],
+                              ),
+                              Padding(
+                                padding: EdgeInsets.zero,
+                                child: SizedBox(
+                                  width:
+                                      clockContainerSize +
+                                      (singleColumn
+                                          ? 0
+                                          : responsive.desktopMainDialBaseSize),
+                                  height:
+                                      singleColumn &&
+                                          responsive.mobileMainDialAutoHeight
+                                      ? null
+                                      : clockContainerSize +
+                                            clockVerticalOffset +
+                                            80,
+                                  child: Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: singleColumn
+                                          ? 0
+                                          : widget
+                                                .theme
+                                                .ui
+                                                .clockHorizontalPadding,
+                                    ),
+                                    child: SizedBox(
+                                      width: clockContainerSize,
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.center,
+                                        children: [
+                                          if (singleColumn &&
+                                              modeSwitchPlacement ==
+                                                  'aboveMainDial')
+                                            Padding(
+                                              padding: const EdgeInsets.only(
+                                                bottom: 8,
                                               ),
-                                            SizedBox(
-                                              width: clockContainerSize,
-                                              height:
-                                                  clockContainerSize +
-                                                  clockVerticalOffset,
-                                              child: Stack(
-                                                clipBehavior: Clip.none,
-                                                children: [
-                                                  Positioned(
-                                                    top: clockVerticalOffset,
-                                                    left: 0,
-                                                    child: SizedBox.square(
-                                                      key: const ValueKey(
-                                                        'main_dial_face',
-                                                      ),
-                                                      dimension:
-                                                          clockContainerSize,
-                                                      child: LayoutBuilder(
-                                                        builder: (context, constraints) {
-                                                          return MouseRegion(
-                                                            cursor:
-                                                                SystemMouseCursors
-                                                                    .help,
-                                                            onExit: (_) => setState(() {
-                                                              _hoveredClockRing =
-                                                                  null;
-                                                              _clockTooltipPosition =
-                                                                  null;
-                                                              _hoveredHexagramIndex =
-                                                                  null;
-                                                            }),
-                                                            onHover: (event) {
-                                                              if (_activeMainDialMode ==
-                                                                  MainDialMode
-                                                                      .hexagrams) {
-                                                                final index = HexagramDialPlaceholderPainter.hexagramIndexAt(
+                                              child: _buildMainDialTabs(
+                                                context,
+                                                width: clockContainerSize,
+                                              ),
+                                            ),
+                                          SizedBox(
+                                            width: clockContainerSize,
+                                            height:
+                                                clockContainerSize +
+                                                clockVerticalOffset,
+                                            child: Stack(
+                                              clipBehavior: Clip.none,
+                                              children: [
+                                                Positioned(
+                                                  top: clockVerticalOffset,
+                                                  left: 0,
+                                                  child: SizedBox.square(
+                                                    key: const ValueKey(
+                                                      'main_dial_face',
+                                                    ),
+                                                    dimension:
+                                                        clockContainerSize,
+                                                    child: LayoutBuilder(
+                                                      builder: (context, constraints) {
+                                                        return MouseRegion(
+                                                          cursor:
+                                                              SystemMouseCursors
+                                                                  .help,
+                                                          onExit: (_) => setState(() {
+                                                            _hoveredClockRing =
+                                                                null;
+                                                            _clockTooltipPosition =
+                                                                null;
+                                                            _hoveredHexagramIndex =
+                                                                null;
+                                                          }),
+                                                          onHover: (event) {
+                                                            if (_activeMainDialMode ==
+                                                                MainDialMode
+                                                                    .hexagrams) {
+                                                              final index =
+                                                                  HexagramDialPlaceholderPainter.hexagramIndexAt(
+                                                                    event
+                                                                        .localPosition,
+                                                                    constraints
+                                                                        .biggest,
+                                                                    rotation:
+                                                                        _hexagramRotation,
+                                                                  );
+                                                              if (index !=
+                                                                  _hoveredHexagramIndex) {
+                                                                setState(() {
+                                                                  _hoveredHexagramIndex =
+                                                                      index;
+                                                                });
+                                                              }
+                                                              return;
+                                                            }
+                                                            if (_hoveredHexagramIndex !=
+                                                                null) {
+                                                              setState(() {
+                                                                _hoveredHexagramIndex =
+                                                                    null;
+                                                              });
+                                                            }
+                                                            if (_activeMainDialMode !=
+                                                                MainDialMode
+                                                                    .timeFlow) {
+                                                              return;
+                                                            }
+                                                            final ring =
+                                                                _clockRingAt(
                                                                   event
                                                                       .localPosition,
                                                                   constraints
                                                                       .biggest,
-                                                                  rotation:
-                                                                      _hexagramRotation,
                                                                 );
-                                                                if (index !=
-                                                                    _hoveredHexagramIndex) {
-                                                                  setState(() {
-                                                                    _hoveredHexagramIndex =
-                                                                        index;
-                                                                  });
-                                                                }
+                                                            if (ring !=
+                                                                    _hoveredClockRing ||
+                                                                event.localPosition !=
+                                                                    _clockTooltipPosition) {
+                                                              setState(() {
+                                                                _hoveredClockRing =
+                                                                    ring;
+                                                                _clockTooltipPosition =
+                                                                    event
+                                                                        .localPosition;
+                                                              });
+                                                            }
+                                                          },
+                                                          child: GestureDetector(
+                                                            behavior:
+                                                                HitTestBehavior
+                                                                    .opaque,
+                                                            onPanStart: (details) {
+                                                              if (_activeMainDialMode ==
+                                                                  MainDialMode
+                                                                      .hexagrams) {
+                                                                _hexagramDragPosition =
+                                                                    details
+                                                                        .localPosition;
+                                                              }
+                                                            },
+                                                            onPanUpdate: (details) {
+                                                              if (_activeMainDialMode !=
+                                                                      MainDialMode
+                                                                          .hexagrams ||
+                                                                  _hexagramDragPosition ==
+                                                                      null) {
                                                                 return;
                                                               }
-                                                              if (_hoveredHexagramIndex !=
-                                                                  null) {
+                                                              final center = Offset(
+                                                                constraints
+                                                                        .maxWidth /
+                                                                    2,
+                                                                constraints
+                                                                        .maxHeight /
+                                                                    2,
+                                                              );
+                                                              final previous =
+                                                                  _hexagramDragPosition! -
+                                                                  center;
+                                                              final current =
+                                                                  details
+                                                                      .localPosition -
+                                                                  center;
+                                                              if (previous.distance >
+                                                                      0 &&
+                                                                  current.distance >
+                                                                      0) {
+                                                                final previousAngle =
+                                                                    atan2(
+                                                                      previous
+                                                                          .dy,
+                                                                      previous
+                                                                          .dx,
+                                                                    );
+                                                                final currentAngle =
+                                                                    atan2(
+                                                                      current
+                                                                          .dy,
+                                                                      current
+                                                                          .dx,
+                                                                    );
+                                                                var delta =
+                                                                    currentAngle -
+                                                                    previousAngle;
+                                                                if (delta >
+                                                                    pi) {
+                                                                  delta -=
+                                                                      2 * pi;
+                                                                } else if (delta <
+                                                                    -pi) {
+                                                                  delta +=
+                                                                      2 * pi;
+                                                                }
                                                                 setState(() {
-                                                                  _hoveredHexagramIndex =
-                                                                      null;
+                                                                  _hexagramRotation +=
+                                                                      delta;
+                                                                  _hexagramDragPosition =
+                                                                      details
+                                                                          .localPosition;
                                                                 });
                                                               }
+                                                            },
+                                                            onPanEnd: (_) =>
+                                                                _hexagramDragPosition =
+                                                                    null,
+                                                            onSecondaryTap: () {
+                                                              if (_activeMainDialMode ==
+                                                                  MainDialMode
+                                                                      .hexagrams) {
+                                                                setState(
+                                                                  () =>
+                                                                      _hexagramRotation =
+                                                                          0,
+                                                                );
+                                                              }
+                                                            },
+                                                            onTapUp: (details) {
                                                               if (_activeMainDialMode !=
                                                                   MainDialMode
                                                                       .timeFlow) {
@@ -456,270 +569,165 @@ class _ClockPageState extends State<ClockPage>
                                                               }
                                                               final ring =
                                                                   _clockRingAt(
-                                                                    event
+                                                                    details
                                                                         .localPosition,
                                                                     constraints
                                                                         .biggest,
                                                                   );
-                                                              if (ring !=
-                                                                      _hoveredClockRing ||
-                                                                  event.localPosition !=
-                                                                      _clockTooltipPosition) {
-                                                                setState(() {
-                                                                  _hoveredClockRing =
-                                                                      ring;
-                                                                  _clockTooltipPosition =
-                                                                      event
-                                                                          .localPosition;
-                                                                });
+                                                              if (ring ==
+                                                                      ClockDialRing
+                                                                          .branchNumbers ||
+                                                                  ring ==
+                                                                      ClockDialRing
+                                                                          .branches) {
+                                                                _branchNumberRotationController
+                                                                    .forward(
+                                                                      from: 0,
+                                                                    );
                                                               }
                                                             },
-                                                            child: GestureDetector(
-                                                              behavior:
-                                                                  HitTestBehavior
-                                                                      .opaque,
-                                                              onPanStart: (details) {
-                                                                if (_activeMainDialMode ==
-                                                                    MainDialMode
-                                                                        .hexagrams) {
-                                                                  _hexagramDragPosition =
-                                                                      details
-                                                                          .localPosition;
-                                                                }
-                                                              },
-                                                              onPanUpdate: (details) {
-                                                                if (_activeMainDialMode !=
-                                                                        MainDialMode
-                                                                            .hexagrams ||
-                                                                    _hexagramDragPosition ==
-                                                                        null) {
-                                                                  return;
-                                                                }
-                                                                final center = Offset(
-                                                                  constraints
-                                                                          .maxWidth /
-                                                                      2,
-                                                                  constraints
-                                                                          .maxHeight /
-                                                                      2,
-                                                                );
-                                                                final previous =
-                                                                    _hexagramDragPosition! -
-                                                                    center;
-                                                                final current =
-                                                                    details
-                                                                        .localPosition -
-                                                                    center;
-                                                                if (previous.distance >
-                                                                        0 &&
-                                                                    current.distance >
-                                                                        0) {
-                                                                  final previousAngle =
-                                                                      atan2(
-                                                                        previous
-                                                                            .dy,
-                                                                        previous
-                                                                            .dx,
-                                                                      );
-                                                                  final currentAngle =
-                                                                      atan2(
-                                                                        current
-                                                                            .dy,
-                                                                        current
-                                                                            .dx,
-                                                                      );
-                                                                  var delta =
-                                                                      currentAngle -
-                                                                      previousAngle;
-                                                                  if (delta >
-                                                                      pi) {
-                                                                    delta -=
-                                                                        2 * pi;
-                                                                  } else if (delta <
-                                                                      -pi) {
-                                                                    delta +=
-                                                                        2 * pi;
-                                                                  }
-                                                                  setState(() {
-                                                                    _hexagramRotation +=
-                                                                        delta;
-                                                                    _hexagramDragPosition =
-                                                                        details
-                                                                            .localPosition;
-                                                                  });
-                                                                }
-                                                              },
-                                                              onPanEnd: (_) =>
-                                                                  _hexagramDragPosition =
-                                                                      null,
-                                                              onSecondaryTap: () {
-                                                                if (_activeMainDialMode ==
-                                                                    MainDialMode
-                                                                        .hexagrams) {
-                                                                  setState(
-                                                                    () =>
-                                                                        _hexagramRotation =
-                                                                            0,
-                                                                  );
-                                                                }
-                                                              },
-                                                              onTapUp: (details) {
-                                                                if (_activeMainDialMode !=
-                                                                    MainDialMode
-                                                                        .timeFlow) {
-                                                                  return;
-                                                                }
-                                                                final ring =
-                                                                    _clockRingAt(
-                                                                      details
-                                                                          .localPosition,
-                                                                      constraints
-                                                                          .biggest,
-                                                                    );
-                                                                if (ring ==
-                                                                        ClockDialRing
-                                                                            .branchNumbers ||
-                                                                    ring ==
-                                                                        ClockDialRing
-                                                                            .branches) {
-                                                                  _branchNumberRotationController
-                                                                      .forward(
-                                                                        from: 0,
-                                                                      );
-                                                                }
-                                                              },
-                                                              child:
-                                                                  _buildActiveDialCanvas(
-                                                                    constraints,
-                                                                  ),
-                                                            ),
-                                                          );
-                                                        },
-                                                      ),
+                                                            child:
+                                                                _buildActiveDialCanvas(
+                                                                  constraints,
+                                                                ),
+                                                          ),
+                                                        );
+                                                      },
                                                     ),
                                                   ),
-                                                  if (!singleColumn &&
-                                                      modeSwitchPlacement ==
-                                                          'overlay')
-                                                    Positioned(
-                                                      top: 0,
-                                                      right: 0,
-                                                      child: _buildMainDialTabs(
-                                                        context,
-                                                      ),
+                                                ),
+                                                if (!singleColumn &&
+                                                    modeSwitchPlacement ==
+                                                        'overlay')
+                                                  Positioned(
+                                                    top: 0,
+                                                    right: 0,
+                                                    child: _buildMainDialTabs(
+                                                      context,
                                                     ),
-                                                ],
-                                              ),
+                                                  ),
+                                              ],
                                             ),
-                                            SizedBox(
-                                              height:
+                                          ),
+                                          SizedBox(
+                                            height:
+                                                _activeMainDialMode ==
+                                                    MainDialMode.hexagrams
+                                                ? 8
+                                                : 18,
+                                          ),
+                                          Builder(
+                                            builder: (context) {
+                                              final isTimeFlowMode =
                                                   _activeMainDialMode ==
-                                                      MainDialMode.hexagrams
-                                                  ? 8
-                                                  : 18,
-                                            ),
-                                            Builder(
-                                              builder: (context) {
-                                                final isTimeFlowMode =
-                                                    _activeMainDialMode ==
-                                                    MainDialMode.timeFlow;
-                                                return Text(
-                                                  key: const ValueKey(
-                                                    'main_dial_caption',
-                                                  ),
-                                                  isTimeFlowMode
-                                                      ? _formatTime(_now)
-                                                      : _hexagramDialSummary(
-                                                          _now,
-                                                        ),
-                                                  textAlign: TextAlign.center,
-                                                  style: TextStyle(
-                                                    fontSize: isTimeFlowMode
-                                                        ? singleColumn
-                                                              ? responsive
-                                                                    .mobileMainDialCaptionFontSize
-                                                              : 22
-                                                        : 12,
-                                                    fontWeight: isTimeFlowMode
-                                                        ? FontWeight.bold
-                                                        : FontWeight.w500,
-                                                    color: isTimeFlowMode
-                                                        ? Colors.indigo
-                                                        : Theme.of(context)
-                                                              .colorScheme
-                                                              .onSurface,
-                                                    height: isTimeFlowMode
+                                                  MainDialMode.timeFlow;
+                                              return SizedBox(
+                                                width: clockContainerSize,
+                                                child: FittedBox(
+                                                  fit: BoxFit.scaleDown,
+                                                  child: Text(
+                                                    key: const ValueKey(
+                                                      'main_dial_caption',
+                                                    ),
+                                                    isTimeFlowMode
+                                                        ? _formatTime(_now)
+                                                        : _hexagramDialSummary(
+                                                            _now,
+                                                          ),
+                                                    maxLines: isTimeFlowMode
                                                         ? null
-                                                        : 1.1,
+                                                        : 1,
+                                                    softWrap: isTimeFlowMode,
+                                                    textAlign: TextAlign.center,
+                                                    style: TextStyle(
+                                                      fontSize: isTimeFlowMode
+                                                          ? singleColumn
+                                                                ? responsive
+                                                                      .mobileMainDialCaptionFontSize
+                                                                : 22
+                                                          : 12,
+                                                      fontWeight: isTimeFlowMode
+                                                          ? FontWeight.bold
+                                                          : FontWeight.w500,
+                                                      color: isTimeFlowMode
+                                                          ? Colors.indigo
+                                                          : Theme.of(context)
+                                                                .colorScheme
+                                                                .onSurface,
+                                                      height: isTimeFlowMode
+                                                          ? null
+                                                          : 1.1,
+                                                    ),
                                                   ),
-                                                );
-                                              },
-                                            ),
-                                          ],
-                                        ),
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
                                 ),
-                                if (singleColumn &&
-                                    responsive.mobileToolbarPlacement ==
-                                        'aboveMainDial')
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 12,
-                                    ),
-                                    child: _buildRightToolbar(
-                                      context,
-                                      showPanelToggleButtons: responsive
-                                          .mobileShowPanelToggleButtons,
-                                      toolbarColumns:
-                                          responsive.mobileToolbarColumns,
-                                      toolbarWidth: rightPanelWidth,
-                                      canZoomIn: canZoomIn,
-                                      canZoomOut: canZoomOut,
-                                      zoomStep: zoomStep,
-                                      zoomMinScale: zoomMinScale,
-                                      zoomMaxScale: zoomMaxScale,
-                                    ),
+                              ),
+                              if (singleColumn &&
+                                  responsive.mobileToolbarPlacement ==
+                                      'aboveMainDial')
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
                                   ),
-                                AnimatedSize(
-                                  duration: const Duration(milliseconds: 220),
-                                  curve: Curves.easeInOut,
-                                  alignment: Alignment.topCenter,
-                                  child: Container(
-                                    width: rightPanelWidth,
-                                    height: infoPanelAutoHeight
-                                        ? null
-                                        : responsive.desktopInfoPanelHeight,
-                                    decoration: const BoxDecoration(),
-                                    clipBehavior: Clip.hardEdge,
-                                    child: AnimatedOpacity(
-                                      duration: const Duration(
-                                        milliseconds: 180,
-                                      ),
-                                      opacity: _rightInfoColumnCollapsed
-                                          ? 0
-                                          : 1,
-                                      child: IgnorePointer(
-                                        ignoring: _rightInfoColumnCollapsed,
-                                        child: SizedBox(
-                                          width: rightPanelWidth,
-                                          height: infoPanelAutoHeight
-                                              ? null
-                                              : responsive
-                                                    .desktopInfoPanelHeight,
-                                          child: Column(
-                                            mainAxisSize: infoPanelAutoHeight
-                                                ? MainAxisSize.min
-                                                : MainAxisSize.max,
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Flexible(
-                                                fit: infoPanelAutoHeight
-                                                    ? FlexFit.loose
-                                                    : FlexFit.tight,
+                                  child: _buildRightToolbar(
+                                    context,
+                                    showPanelToggleButtons:
+                                        responsive.mobileShowPanelToggleButtons,
+                                    toolbarColumns:
+                                        responsive.mobileToolbarColumns,
+                                    toolbarWidth: rightPanelWidth,
+                                    canZoomIn: canZoomIn,
+                                    canZoomOut: canZoomOut,
+                                    zoomStep: zoomStep,
+                                    zoomMinScale: zoomMinScale,
+                                    zoomMaxScale: zoomMaxScale,
+                                  ),
+                                ),
+                              AnimatedSize(
+                                duration: const Duration(milliseconds: 220),
+                                curve: Curves.easeInOut,
+                                alignment: Alignment.topCenter,
+                                child: Container(
+                                  width: rightPanelWidth,
+                                  height: infoPanelAutoHeight
+                                      ? null
+                                      : responsive.desktopInfoPanelHeight,
+                                  decoration: const BoxDecoration(),
+                                  clipBehavior: Clip.hardEdge,
+                                  child: AnimatedOpacity(
+                                    duration: const Duration(milliseconds: 180),
+                                    opacity: _rightInfoColumnCollapsed ? 0 : 1,
+                                    child: IgnorePointer(
+                                      ignoring: _rightInfoColumnCollapsed,
+                                      child: SizedBox(
+                                        width: rightPanelWidth,
+                                        height: infoPanelAutoHeight
+                                            ? null
+                                            : responsive.desktopInfoPanelHeight,
+                                        child: Column(
+                                          mainAxisSize: infoPanelAutoHeight
+                                              ? MainAxisSize.min
+                                              : MainAxisSize.max,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Flexible(
+                                              fit: infoPanelAutoHeight
+                                                  ? FlexFit.loose
+                                                  : FlexFit.tight,
+                                              child: Scrollbar(
+                                                controller:
+                                                    _infoPanelScrollController,
                                                 child: SingleChildScrollView(
+                                                  controller:
+                                                      _infoPanelScrollController,
                                                   child: Column(
                                                     crossAxisAlignment:
                                                         CrossAxisAlignment
@@ -1147,36 +1155,35 @@ class _ClockPageState extends State<ClockPage>
                                                   ),
                                                 ),
                                               ),
-                                            ],
-                                          ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (!singleColumn &&
+                            responsive.desktopToolbarPlacement == 'overlay')
+                          Positioned(
+                            right: 0,
+                            bottom: 0,
+                            child: _buildRightToolbar(
+                              context,
+                              showPanelToggleButtons:
+                                  responsive.desktopShowPanelToggleButtons,
+                              toolbarColumns: responsive.desktopToolbarColumns,
+                              canZoomIn: canZoomIn,
+                              canZoomOut: canZoomOut,
+                              zoomStep: zoomStep,
+                              zoomMinScale: zoomMinScale,
+                              zoomMaxScale: zoomMaxScale,
                             ),
                           ),
-                          if (!singleColumn &&
-                              responsive.desktopToolbarPlacement == 'overlay')
-                            Positioned(
-                              right: 0,
-                              bottom: 0,
-                              child: _buildRightToolbar(
-                                context,
-                                showPanelToggleButtons:
-                                    responsive.desktopShowPanelToggleButtons,
-                                toolbarColumns:
-                                    responsive.desktopToolbarColumns,
-                                canZoomIn: canZoomIn,
-                                canZoomOut: canZoomOut,
-                                zoomStep: zoomStep,
-                                zoomMinScale: zoomMinScale,
-                                zoomMaxScale: zoomMaxScale,
-                              ),
-                            ),
-                        ],
-                      ),
+                      ],
                     ),
                   ),
                 ),
@@ -1193,38 +1200,14 @@ class _ClockPageState extends State<ClockPage>
     final isMobile =
         MediaQuery.sizeOf(context).width < responsive.breakpoint &&
         responsive.mobileLayout == 'singleColumn';
-    final hourBaseFactor = isMobile
-        ? responsive.mobileMainDialRadiusFactor
-        : ClockRadiusFactors.hourBase;
     return Stack(
       fit: StackFit.expand,
       clipBehavior: Clip.none,
       children: [
         CustomPaint(
-          painter: ClockPainter(
-            _now,
-            hoveredRing: _hoveredClockRing,
-            visibleRings: Set<ClockDialRing>.unmodifiable(_visibleClockRings),
-            language: _language,
-            colorScheme: Theme.of(context).colorScheme,
-            isBranchNumbersRotating:
-                _branchNumberRotationController.isAnimating,
-            branchNumbersRotation:
-                _branchNumberRotationController.value * 2 * pi,
-            hourRingFontSize: isMobile ? responsive.mobileHourRingFontSize : 20,
-            currentHourRingFontSize: isMobile
-                ? responsive.mobileCurrentHourRingFontSize
-                : 22,
-            rotatingGeneralFontSize: isMobile
-                ? responsive.mobileRotatingGeneralFontSize
-                : 16,
-            rotatingBranchFontSize: isMobile
-                ? responsive.mobileRotatingBranchFontSize
-                : 12,
-            hourBaseFactor: hourBaseFactor,
-            protectionRayReachFactor: isMobile
-                ? responsive.mobileProtectionRayReachFactor
-                : 1.41421356237,
+          painter: _createClockPainter(
+            isMobile: isMobile,
+            isProtectionAnimating: _branchNumberRotationController.isAnimating,
           ),
           size: const Size.square(200),
         ),
@@ -1271,24 +1254,63 @@ class _ClockPageState extends State<ClockPage>
     );
   }
 
+  ClockPainter _createClockPainter({
+    required bool isMobile,
+    required bool isProtectionAnimating,
+  }) {
+    final responsive = widget.theme.ui.responsive;
+    return ClockPainter(
+      _now,
+      hoveredRing: _hoveredClockRing,
+      visibleRings: Set<ClockDialRing>.unmodifiable(_visibleClockRings),
+      language: _language,
+      colorScheme: Theme.of(context).colorScheme,
+      isBranchNumbersRotating: isProtectionAnimating,
+      branchNumbersRotation: _branchNumberRotationController.value * 2 * pi,
+      hourRingFontSize: isMobile ? responsive.mobileHourRingFontSize : 20,
+      currentHourRingFontSize: isMobile
+          ? responsive.mobileCurrentHourRingFontSize
+          : 22,
+      rotatingGeneralFontSize: isMobile
+          ? responsive.mobileRotatingGeneralFontSize
+          : 16,
+      rotatingBranchFontSize: isMobile
+          ? responsive.mobileRotatingBranchFontSize
+          : 12,
+      hourBaseFactor: isMobile
+          ? responsive.mobileMainDialRadiusFactor
+          : ClockRadiusFactors.hourBase,
+      protectionRayReachFactor: isMobile
+          ? responsive.mobileProtectionRayReachFactor
+          : 1.41421356237,
+    );
+  }
+
   Widget _buildActiveDialCanvas(BoxConstraints constraints) {
     if (_activeMainDialMode == MainDialMode.hexagrams) {
       final responsive = widget.theme.ui.responsive;
       final isMobile =
           MediaQuery.sizeOf(context).width < responsive.breakpoint &&
           responsive.mobileLayout == 'singleColumn';
+      final isProtectionAnimating = _branchNumberRotationController.isAnimating;
+      final protectionPainter = isProtectionAnimating
+          ? _createClockPainter(isMobile: isMobile, isProtectionAnimating: true)
+          : null;
       return CustomPaint(
         painter: HexagramDialPlaceholderPainter(
           colorScheme: Theme.of(context).colorScheme,
           rotation: _hexagramRotation,
+          protectionPainter: protectionPainter,
           fontScale: isMobile ? responsive.mobileHexagramFontScale : 1,
           currentYear: _now.year,
           currentHuiIndex: ClockCalculations.huiIndex(_now),
           currentYunNumber: ClockCalculations.yunNumber(_now),
           currentYunIndex: ClockCalculations.yunIndex(_now),
           hoveredIndex: _hoveredHexagramIndex,
-          showSovereignHuiLabels: _hoveredBranchIndex != null,
-          showCurrentHuiYunNumbers: _isSecondDialHovered,
+          showSovereignHuiLabels:
+              _hoveredBranchIndex != null && !_isThirdDialHovered,
+          showCurrentHuiYunNumbers:
+              _isSecondDialHovered && !_isThirdDialHovered,
         ),
       );
     }
@@ -1408,6 +1430,7 @@ class _ClockPageState extends State<ClockPage>
         _branchNumberRotationController.isAnimating
             ? null
             : () => _branchNumberRotationController.forward(from: 0),
+        key: const ValueKey('start_protection_button'),
         backgroundColor: Theme.of(context).colorScheme.primaryContainer,
         foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
       ),
@@ -1469,11 +1492,10 @@ class _ClockPageState extends State<ClockPage>
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
           onTap: () {
-            if (isActive) {
-              return;
-            }
             setState(() {
+              _clearSmallDialHoverState();
               _mainDialMode = mode;
+              _isMainDialModeManuallySelected = true;
               _hoveredClockRing = null;
               _clockTooltipPosition = null;
               _hoveredHexagramIndex = null;
@@ -1794,20 +1816,20 @@ class _ClockPageState extends State<ClockPage>
     final shiLabel = _shiLabel(time.year);
 
     return _localized(
-      '日甲一元\n'
-          '月$huiBranch$huiNumber会-$huiHexagram卦\n'
-          '星$yunStem$yunNumber运-$yunHexagram卦\n'
-          '$shiLabel-*卦\n'
+      '日甲一元 | '
+          '月$huiBranch$huiNumber会-$huiHexagram卦 | '
+          '星$yunStem$yunNumber运-$yunHexagram卦 | '
+          '$shiLabel-*卦 | '
           '${time.year}$yearStemBranch年-$yearHexagram卦',
-      'Jia Yuan Day\n'
-          'Hui $huiNumber - $huiHexagram Hexagram\n'
-          'Yun $yunNumber - $yunHexagram Hexagram\n'
-          '$shiLabel - * Hexagram\n'
+      'Jia Yuan Day | '
+          'Hui $huiNumber - $huiHexagram Hexagram | '
+          'Yun $yunNumber - $yunHexagram Hexagram | '
+          '$shiLabel - * Hexagram | '
           '${time.year} $yearStemBranch Year - $yearHexagram Hexagram',
-      '日甲一元\n'
-          '月$huiBranch$huiNumber会-$huiHexagram卦\n'
-          '星$yunStem$yunNumber運-$yunHexagram卦\n'
-          '$shiLabel-*卦\n'
+      '日甲一元 | '
+          '月$huiBranch$huiNumber会-$huiHexagram卦 | '
+          '星$yunStem$yunNumber運-$yunHexagram卦 | '
+          '$shiLabel-*卦 | '
           '${time.year}$yearStemBranch年-$yearHexagram卦',
     );
   }
